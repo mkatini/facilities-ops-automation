@@ -1,4 +1,4 @@
-\# Facilities \& Admin Operations Automation Suite
+## Facilities \& Admin Operations Automation Suite
 
 
 
@@ -6,15 +6,15 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\---
+---
 
 
 
-\## Key Capabilities
+## Key Capabilities
 
 
 
-\### 1. Agentic Complaint Triage \& Dispatch (`--mode triage`)
+### 1. Agentic Complaint Triage \& Dispatch (`--mode triage`)
 
 \* \*\*Multi-Channel Ingestion:\*\* Polls unread admin emails via IMAP (`src/email\_listener.py`) or processes forwarded SMS gateway payloads.
 
@@ -26,7 +26,7 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\### 2. Contract \& Preventive Maintenance Watchdog (`--mode watchdog`)
+### 2. Contract \& Preventive Maintenance Watchdog (`--mode watchdog`)
 
 \* \*\*Proactive Schedule Scanning (`src/watchdog\_alerts.py`):\*\* Audits `templates/contracts\_pm\_tracker.xlsx` against configurable warning windows (`60, 30, 14, 7, 1` days) and flags overdue equipment servicing or expiring vendor contracts.
 
@@ -34,11 +34,11 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\---
+---
 
 
 
-\## Project Structure
+## Project Structure
 
 
 
@@ -74,11 +74,11 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\---
+---
 
 
 
-\## Quick Start
+## Quick Start
 
 
 
@@ -114,11 +114,11 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\---
+---
 
 
 
-\## Core Edition vs. Commercial Pro Bundle
+## Core Edition vs. Commercial Pro Bundle
 
 
 
