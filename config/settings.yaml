@@ -1,0 +1,35 @@
+﻿sla_hours:
+  URGENT: 2
+  HIGH: 8
+  MEDIUM: 24
+  LOW: 72
+
+categories:
+  - Plumbing
+  - Electrical
+  - HVAC
+  - Security & Access
+  - Cleaning & Grounds
+  - General Admin
+
+urgent_keywords:
+  - flood
+  - burst pipe
+  - gas leak
+  - sparking
+  - power outage
+  - fire alarm
+  - elevator stuck
+  - sewage
+
+high_keywords:
+  - leak
+  - broken lock
+  - ac failure
+  - no water
+  - electrical fault
+  - server room
+
+watchdog:
+  alert_windows_days: [60, 30, 14, 7, 1]
+  include_overdue: true
