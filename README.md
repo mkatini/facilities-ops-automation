@@ -150,7 +150,7 @@ An agentic Python \& Excel operations workflow that automatically triages incomi
 
 
 
-\## License
+## License
 
 Released under the \[MIT License](LICENSE).
 
