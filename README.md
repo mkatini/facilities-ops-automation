@@ -1,7 +1,7 @@
 ## Facilities \& Admin Operations Automation Suite
 
 ## Live Demo: https://facilities-ops-automation.streamlit.app/
-> 🌐 **Live Interactive Demo:** [Try the Streamlit Command Center][(https://facilities-ops-automation.streamlit.app/)]  
+> 🌐 **Live Interactive Demo:** [Try the Streamlit Command Center]([YOUR_STREAMLIT_APP_URL](https://facilities-ops-automation.streamlit.app/)  
 > 🚀 **Pro Edition & Operations Setup Kit ($39):** [Get the Complete v2.0.0 Bundle on Gumroad](https://tinykat.gumroad.com/l/facilities-ops-automation?_gl=1*1pqul2v*_ga*NDQ4OTU1MzY4LjE3OTUwMzEyNzY.*_ga_6LJN6D94N6*czE3OTcxMTcxMjMkbzQkZzEkdDE3OTcxMTc3NDMkajYwJGwwJGgw) — includes multi-tab Executive Excel KPI & SLA
 > Dashboards, SMS/WhatsApp FastAPI webhooks, Google Sheets sync, and the Operations Manager Setup Guide.
 
