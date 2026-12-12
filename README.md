@@ -1,8 +1,8 @@
 ## Facilities \& Admin Operations Automation Suite
 
 ## Live Demo: https://facilities-ops-automation.streamlit.app/
-> 🌐 **Live Interactive Demo:** [Try the Streamlit Command Center](YOUR_STREAMLIT_APP_URL)  
-> 🚀 **Pro Edition & Operations Setup Kit ($39):** [Get the Complete v2.0.0 Bundle on Gumroad](YOUR_GUMROAD_PRODUCT_URL) — includes multi-tab Executive Excel KPI & SLA
+> 🌐 **Live Interactive Demo:** [Try the Streamlit Command Center][(https://facilities-ops-automation.streamlit.app/)]  
+> 🚀 **Pro Edition & Operations Setup Kit ($39):** [Get the Complete v2.0.0 Bundle on Gumroad](https://tinykat.gumroad.com/l/facilities-ops-automation?_gl=1*1pqul2v*_ga*NDQ4OTU1MzY4LjE3OTUwMzEyNzY.*_ga_6LJN6D94N6*czE3OTcxMTcxMjMkbzQkZzEkdDE3OTcxMTc3NDMkajYwJGwwJGgw) — includes multi-tab Executive Excel KPI & SLA
 > Dashboards, SMS/WhatsApp FastAPI webhooks, Google Sheets sync, and the Operations Manager Setup Guide.
 
 An agentic Python \& Excel operations workflow that automatically triages incoming facilities complaints (Email / SMS), updates work-order trackers with SLA deadlines, and monitors vendor contracts and preventive maintenance schedules before renewals or service dates lapse.
