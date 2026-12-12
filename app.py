@@ -1,5 +1,6 @@
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
+import altair as alt
 import openpyxl
 import pandas as pd
 import streamlit as st
@@ -14,22 +15,24 @@ from templates.generate_templates import (
 )
 
 st.set_page_config(
-    page_title="Facilities & Admin Ops Command Center",
+    page_title="Facilities & Admin Ops Command Center (Pro)",
     page_icon="🏢",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# --- Custom Styling for Crisp Status Badges & Clean Cards ---
+# --- Executive Theme & Crisp Status Badges ---
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.5rem; padding-bottom: 2rem; }
+    .block-container { padding-top: 1.4rem; padding-bottom: 2rem; }
     div[data-testid="stMetric"] {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #1e3a8a;
         border-radius: 10px;
         padding: 14px 18px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     .badge-urgent { background:#fee2e2; color:#991b1b; padding:3px 10px; border-radius:12px; font-weight:700; font-size:0.8rem; }
     .badge-high { background:#fef3c7; color:#92400e; padding:3px 10px; border-radius:12px; font-weight:700; font-size:0.8rem; }
@@ -43,7 +46,6 @@ st.markdown(
 TICKETS_PATH = Path("templates/facilities_tickets.xlsx")
 CONTRACTS_PATH = Path("templates/contracts_pm_tracker.xlsx")
 
-# Ensure starter workbooks exist on first launch (e.g., Streamlit Cloud)
 if not TICKETS_PATH.exists():
     create_facilities_tickets_template()
 if not CONTRACTS_PATH.exists():
@@ -88,7 +90,7 @@ def append_contract_item(record: list):
 # --- Sidebar Controls ---
 with st.sidebar:
     st.title("🏢 Ops Command Center")
-    st.caption("Agentic Facilities Triage & Contract Watchdog")
+    st.caption("Pro Edition • AI Triage, SLA Analytics & Watchdog")
     st.divider()
 
     agent = ComplaintTriageAgent()
@@ -100,7 +102,7 @@ with st.sidebar:
         st.caption("Add `GEMINI_API_KEY` in `.env` or Streamlit Secrets to enable LLM extraction.")
 
     st.divider()
-    st.subheader("Quick Demo Actions")
+    st.subheader("Quick Operations Controls")
     if st.button("📥 Process Sample Inbox (4 Complaints)", use_container_width=True):
         updater = FacilitiesTrackerUpdater(str(TICKETS_PATH))
         for item in get_demo_complaints():
@@ -117,23 +119,24 @@ with st.sidebar:
     if st.button("🔄 Reset Starter Templates", use_container_width=True):
         create_facilities_tickets_template()
         create_contracts_pm_template()
-        st.toast("Reset both Excel templates to clean starter state.", icon="🧹")
+        st.toast("Reset both Excel workbooks to clean starter state.", icon="🧹")
         st.rerun()
 
 # --- Load Current Operational Data ---
 tickets_df = load_tickets_df()
+watchdog = ContractAndPMWatchdog(str(CONTRACTS_PATH))
+due_alerts = watchdog.scan_due_items(reference_date=date.today())
 contracts_df = load_contracts_df()
 
+total_tickets = len(tickets_df)
+resolved_tickets = (tickets_df["Status"] == "Resolved").sum() if not tickets_df.empty else 0
 open_tickets = tickets_df[tickets_df["Status"] != "Resolved"] if not tickets_df.empty else tickets_df
 urgent_high_count = (
     open_tickets[open_tickets["Priority"].isin(["URGENT", "HIGH"])].shape[0]
     if not open_tickets.empty
     else 0
 )
-
-watchdog = ContractAndPMWatchdog(str(CONTRACTS_PATH))
-due_alerts = watchdog.scan_due_items(reference_date=date.today())
-contracts_df = load_contracts_df()  # Reload after watchdog status update
+resolution_rate = (resolved_tickets / total_tickets * 100) if total_tickets > 0 else 0.0
 
 upcoming_spend = (
     pd.to_numeric(contracts_df["Est_Cost_USD"], errors="coerce").fillna(0).sum()
@@ -141,38 +144,110 @@ upcoming_spend = (
     else 0
 )
 
-# --- Main Header & KPI Strip ---
+# --- Main Header & Executive KPI Strip ---
 st.title("Facilities & Admin Operations Command Center")
 st.markdown(
-    "Automated complaint classification, SLA dispatch routing, and proactive contract & preventive maintenance tracking."
+    "Automated multi-channel complaint triage, SLA team routing, visual workload analytics, and proactive contract/PM watchdog alerts."
 )
 
-k1, k2, k3, k4 = st.columns(4)
-k1.metric("Open Work Orders", len(open_tickets))
-k2.metric("Urgent / High Priority", urgent_high_count, delta="Immediate Action" if urgent_high_count else "Clear", delta_color="inverse")
-k3.metric("Contracts / PMs Due", len(due_alerts))
-k4.metric("Tracked Renewal & PM Budget", f"${upcoming_spend:,.0f}")
+k1, k2, k3, k4, k5 = st.columns(5)
+k1.metric("Open Work Orders", len(open_tickets), delta=f"{total_tickets} Total Logged")
+k2.metric(
+    "Urgent / High Open",
+    urgent_high_count,
+    delta="Immediate Dispatch" if urgent_high_count else "All Clear",
+    delta_color="inverse",
+)
+k3.metric("Resolution Rate", f"{resolution_rate:.0f}%", delta=f"{resolved_tickets} Resolved")
+k4.metric("Contracts / PMs Due", len(due_alerts))
+k5.metric("Tracked Renewal & PM Spend", f"${upcoming_spend:,.0f}")
 
 st.divider()
 
 # --- Navigation Tabs ---
-tab_intake, tab_tracker, tab_watchdog = st.tabs(
+tab_analytics, tab_intake, tab_tracker, tab_watchdog = st.tabs(
     [
-        "📨 1. Complaint Intake & AI Triage",
-        "📋 2. Work-Order Tracker & Dispatch",
-        "⏰ 3. Contracts & Maintenance Watchdog",
+        "📊 1. Executive Analytics & Workload",
+        "📨 2. Complaint Intake & AI Triage",
+        "📋 3. Work-Order Register & Dispatch",
+        "⏰ 4. Contracts & PM Watchdog",
     ]
 )
 
-# === TAB 1: COMPLAINT INTAKE & AI TRIAGE ===
+# === TAB 1: EXECUTIVE ANALYTICS & WORKLOAD ===
+with tab_analytics:
+    c_left, c_right = st.columns([1.2, 1], gap="large")
+
+    with c_left:
+        st.subheader("Work Orders by Category & Priority")
+        if not tickets_df.empty:
+            chart_df = (
+                tickets_df.groupby(["Category", "Priority"])
+                .size()
+                .reset_index(name="Tickets")
+            )
+            color_scale = alt.Scale(
+                domain=["URGENT", "HIGH", "MEDIUM", "LOW"],
+                range=["#dc2626", "#f59e0b", "#2563eb", "#16a34a"],
+            )
+            bar_chart = (
+                alt.Chart(chart_df)
+                .mark_bar(cornerRadiusTopRight=4, cornerRadiusBottomRight=4)
+                .encode(
+                    y=alt.Y("Category:N", sort="-x", title="Facility Category"),
+                    x=alt.X("Tickets:Q", title="Number of Work Orders"),
+                    color=alt.Color("Priority:N", scale=color_scale, title="Priority Tier"),
+                    tooltip=["Category", "Priority", "Tickets"],
+                )
+                .properties(height=320)
+            )
+            st.altair_chart(bar_chart, use_container_width=True)
+        else:
+            st.info("No work orders logged yet. Process sample complaints or submit a new ticket.")
+
+    with c_right:
+        st.subheader("Open Workload by Assigned Team")
+        if not open_tickets.empty:
+            team_summary = (
+                open_tickets.groupby("Assigned_Team")
+                .agg(
+                    Open_Tickets=("Ticket_ID", "count"),
+                    Urgent_High=("Priority", lambda s: s.isin(["URGENT", "HIGH"]).sum()),
+                )
+                .reset_index()
+                .sort_values(by=["Urgent_High", "Open_Tickets"], ascending=False)
+            )
+            st.dataframe(team_summary, use_container_width=True, hide_index=True)
+        else:
+            st.success("Zero open tickets across all facilities units.")
+
+    st.divider()
+    st.subheader("Upcoming Contract & Maintenance Financial Exposure")
+    if not contracts_df.empty:
+        fin_df = contracts_df.copy()
+        fin_df["Est_Cost_USD"] = pd.to_numeric(fin_df["Est_Cost_USD"], errors="coerce").fillna(0)
+        fin_chart = (
+            alt.Chart(fin_df)
+            .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+            .encode(
+                x=alt.X("Asset_or_Vendor:N", sort="-y", title="Asset / Vendor Contract"),
+                y=alt.Y("Est_Cost_USD:Q", title="Estimated Cost (USD)"),
+                color=alt.Color("Record_Type:N", title="Schedule Type"),
+                tooltip=["Item_ID", "Asset_or_Vendor", "Due_Date", "Est_Cost_USD", "Alert_Status"],
+            )
+            .properties(height=300)
+        )
+        st.altair_chart(fin_chart, use_container_width=True)
+
+# === TAB 2: COMPLAINT INTAKE & AI TRIAGE ===
 with tab_intake:
     col_form, col_preview = st.columns([1.15, 1], gap="large")
 
     with col_form:
-        st.subheader("Submit Inbound Complaint (Email / SMS)")
+        st.subheader("Submit Inbound Complaint (Email / SMS / WhatsApp)")
         with st.form("complaint_form", clear_on_submit=True):
             c_source, c_sender = st.columns(2)
-            source = c_source.selectbox("Channel", ["Email", "SMS Gateway", "Walk-In / Front Desk", "WhatsApp"])
+            source = c_source.selectbox("Channel", ["Email", "SMS Gateway", "WhatsApp", "Walk-In / Front Desk"])
             sender = c_sender.text_input("Sender Email or Phone", value="staff.member@company.com")
             subject = st.text_input(
                 "Subject / Short Headline",
@@ -221,7 +296,7 @@ with tab_intake:
                 "Submit a complaint on the left—or click **Process Sample Inbox** in the sidebar—to inspect live AI classification, SLA assignment, and dispatch formatting."
             )
 
-# === TAB 2: WORK-ORDER TRACKER & DISPATCH ===
+# === TAB 3: WORK-ORDER REGISTER & DISPATCH ===
 with tab_tracker:
     st.subheader("Live Facilities Work-Order Register")
 
@@ -234,16 +309,20 @@ with tab_tracker:
     status_filter = f2.multiselect(
         "Filter by Status",
         ["Open", "In Progress", "Resolved"],
-        default=["Open", "In Progress"],
+        default=["Open", "In Progress", "Resolved"],
     )
     cat_options = sorted(tickets_df["Category"].dropna().unique().tolist()) if not tickets_df.empty else []
     cat_filter = f3.multiselect("Filter by Category", cat_options, default=cat_options)
 
-    filtered_df = tickets_df[
-        tickets_df["Priority"].isin(prio_filter)
-        & tickets_df["Status"].isin(status_filter)
-        & tickets_df["Category"].isin(cat_filter)
-    ] if not tickets_df.empty else tickets_df
+    filtered_df = (
+        tickets_df[
+            tickets_df["Priority"].isin(prio_filter)
+            & tickets_df["Status"].isin(status_filter)
+            & tickets_df["Category"].isin(cat_filter)
+        ]
+        if not tickets_df.empty
+        else tickets_df
+    )
 
     st.dataframe(filtered_df, use_container_width=True, hide_index=True)
 
@@ -260,12 +339,12 @@ with tab_tracker:
                 st.rerun()
 
     with col_act2:
-        st.markdown("**Export & Dispatch**")
+        st.markdown("**Executive Exports & Dispatch**")
         d1, d2 = st.columns(2)
         d1.download_button(
-            label="⬇️ Download Tickets (.xlsx)",
+            label="⬇️ Excel Dashboard (.xlsx)",
             data=TICKETS_PATH.read_bytes(),
-            file_name="facilities_tickets.xlsx",
+            file_name="facilities_tickets_pro.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True,
         )
@@ -286,10 +365,17 @@ with tab_tracker:
                 for _, r in filtered_df.iterrows()
             ]
             digest = notifier.format_dispatch_report(records)
-            with st.expander("Generate Team Dispatch Digest"):
+            d2.download_button(
+                label="📄 Dispatch Brief (.txt)",
+                data=digest.encode("utf-8"),
+                file_name="facilities_dispatch_report.txt",
+                mime="text/plain",
+                use_container_width=True,
+            )
+            with st.expander("Preview Team Dispatch Digest"):
                 st.code(digest, language="text")
 
-# === TAB 3: CONTRACTS & PREVENTIVE MAINTENANCE WATCHDOG ===
+# === TAB 4: CONTRACTS & PREVENTIVE MAINTENANCE WATCHDOG ===
 with tab_watchdog:
     w_left, w_right = st.columns([1.4, 1], gap="large")
 
