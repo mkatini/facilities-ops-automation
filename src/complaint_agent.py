@@ -1,5 +1,6 @@
-﻿import json
+import json
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 import yaml
@@ -13,8 +14,18 @@ TEAM_ROUTING = {
     "HVAC": "HVAC & Mechanical Unit",
     "Security & Access": "Security & Systems Unit",
     "Cleaning & Grounds": "Housekeeping & Grounds",
-    "General Admin": "Admin Support Desk",
+    "General Admin": "Admin Support",
 }
+
+LOCATION_PATTERNS = [
+    # e.g., "3rd-floor server corridor", "2nd floor pantry", "Floor 4 West Wing"
+    r"\b(?:ground|basement|\d+(?:st|nd|rd|th))[\s-]+floor(?:\s+[a-z0-9&/-]+){0,3}",
+    r"\bfloor\s+\d+(?:\s+[a-z0-9&/-]+){0,3}",
+    # e.g., "Room 204", "Suite 12B", "Block B", "Wing A", "Building 2"
+    r"\b(?:room|rm|suite|block|wing|building|bldg|zone|bay|gate|level)\s+[a-z0-9-]+\b",
+    # Named facility spaces
+    r"\b(?:server room|boardroom|conference room|meeting room|reception|lobby|pantry|kitchen|cafeteria|restroom|washroom|stairwell|corridor|hallway|parking(?:\s+(?:lot|deck|garage))?|rooftop|roof|guardhouse|main entrance)\b",
+]
 
 
 class ComplaintTriageAgent:
@@ -26,6 +37,23 @@ class ComplaintTriageAgent:
         self.api_key = os.getenv("GEMINI_API_KEY", "").strip()
         if self.api_key == "your_gemini_api_key_here":
             self.api_key = ""
+
+    @staticmethod
+    def _extract_location(subject: str, body: str) -> str:
+        combined = f"{subject} . {body}"
+        matches = []
+        for pattern in LOCATION_PATTERNS:
+            for m in re.finditer(pattern, combined, flags=re.IGNORECASE):
+                phrase = re.sub(r"\s+", " ", m.group(0)).strip(" .,;:-")
+                if phrase and phrase.lower() not in {x.lower() for x in matches}:
+                    matches.append(phrase)
+
+        if not matches:
+            return "Unspecified"
+
+        # Prefer the most descriptive location phrase (e.g., "3rd-floor server corridor" over "corridor")
+        best = max(matches, key=len)
+        return " ".join(w if w.isupper() else w.capitalize() for w in best.split())
 
     def _rule_based_triage(self, subject: str, body: str) -> dict:
         text = f"{subject} {body}".lower()
@@ -59,7 +87,7 @@ class ComplaintTriageAgent:
 
         summary = subject.strip() if subject.strip() else body.strip()[:90]
         return {
-            "location": "Unspecified / See Message",
+            "location": self._extract_location(subject, body),
             "category": category,
             "priority": priority,
             "issue_summary": summary[:120],
@@ -77,6 +105,7 @@ class ComplaintTriageAgent:
                     '"location", "category", "priority", "issue_summary". '
                     f"Allowed categories: {self.config['categories']}. "
                     'Allowed priorities: ["URGENT", "HIGH", "MEDIUM", "LOW"]. '
+                    "Extract the specific building, floor, room, or area for location. "
                     "Flag safety hazards, active water leaks, flooding, electrical faults, or power outages as URGENT or HIGH. "
                     f"\n\nSubject: {subject}\nBody: {body}"
                 )
@@ -84,7 +113,7 @@ class ComplaintTriageAgent:
                     model="gemini-2.5-flash",
                     contents=prompt,
                 )
-                raw = response.text.strip().removeprefix("`json").removesuffix("`").strip()
+                raw = response.text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
                 result = json.loads(raw)
             except Exception:
                 result = None
@@ -101,11 +130,15 @@ class ComplaintTriageAgent:
         now = datetime.now()
         sla_due = (now + timedelta(hours=sla_hours)).strftime("%Y-%m-%d %H:%M")
 
+        location = str(result.get("location", "")).strip()
+        if not location or location.lower() in {"unspecified", "unknown", "n/a", "none"}:
+            location = self._extract_location(subject, body)
+
         return {
             "created_at": now.strftime("%Y-%m-%d %H:%M"),
             "source": source,
             "sender": sender,
-            "location": result.get("location", "Unspecified"),
+            "location": location,
             "category": category,
             "priority": priority,
             "issue_summary": result.get("issue_summary", subject[:100]),

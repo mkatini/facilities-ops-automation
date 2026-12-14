@@ -2,6 +2,8 @@ from fastapi import FastAPI, Form, Response
 from pydantic import BaseModel
 from src.complaint_agent import ComplaintTriageAgent
 from src.tracker_updater import FacilitiesTrackerUpdater
+from html import escape
+from fastapi import FastAPI, Form, Response
 
 app = FastAPI(
     title="Facilities Ops SMS & WhatsApp Intake Webhook",
@@ -82,7 +84,7 @@ def receive_twilio_sms_or_whatsapp(
     """Form-encoded webhook compatible with Twilio SMS & WhatsApp Sandbox/Production."""
     channel = "WhatsApp (Twilio)" if From.lower().startswith("whatsapp:") else "SMS (Twilio)"
     ticket = _process_inbound_message(sender=From, text=Body, channel=channel)
-    reply_msg = (
+    reply_msg = escape(
         f"Facilities Ops: Logged {ticket['ticket_id']} [{ticket['priority']} - {ticket['category']}]. "
         f"Assigned to {ticket['assigned_team']}. Target SLA: {ticket['sla_due_by']}."
     )
