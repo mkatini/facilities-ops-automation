@@ -1,0 +1,24 @@
+[theme]
+base = "light"
+primaryColor = "#256F6B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6F9"
+textColor = "#14233F"
+borderColor = "#DAE1EA"
+showWidgetBorder = true
+baseRadius = "6px"
+blueColor = "#256F6B"
+blueBackgroundColor = "#E8F3F2"
+blueTextColor = "#164744"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+headingFont = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#0E1F3D"
+secondaryBackgroundColor = "#1A2E52"
+textColor = "#E8EEF6"
+primaryColor = "#7FBDB6"
+borderColor = "#33476B"
+
+[client]
+toolbarMode = "minimal"
