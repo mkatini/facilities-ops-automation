@@ -27,9 +27,9 @@ ui.apply_styles()
 TICKETS_PATH = Path("templates/facilities_tickets.xlsx")
 CONTRACTS_PATH = Path("templates/contracts_pm_tracker.xlsx")
 
-if not TICKETS_PATH.exists():
+if not TICKETS_PATH.exists() or not zipfile.is_zipfile(TICKETS_PATH):
     create_facilities_tickets_template()
-if not CONTRACTS_PATH.exists():
+if not CONTRACTS_PATH.exists() or not zipfile.is_zipfile(CONTRACTS_PATH):
     create_contracts_pm_template()
 
 
